@@ -1238,8 +1238,9 @@ function Assignments({ course, token, notify }) {
                           <td className="fw-bold">{roll}</td>
                           <td>{sub.name}</td>
                           <td>
-                            <Status value={sub.status === 'Graded' ? 'Good' : isSubmitted ? 'Low' : 'Warning'} />
-                            <span className="ms-2 small">{sub.status}</span>
+                            <span className={`badge ${isSubmitted ? 'text-bg-success' : 'text-bg-secondary'}`}>
+                              {isSubmitted ? 'Submitted' : 'Not Submitted'}
+                            </span>
                             {sub.submitted_at && (
                               <small className="d-block text-muted">{new Date(sub.submitted_at).toLocaleString()}</small>
                             )}
