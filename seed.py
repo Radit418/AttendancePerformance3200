@@ -6,9 +6,9 @@ import database
 def seed_users():
     database.users.update_one({"username": "admin"}, {"$set": {"username": "admin", "password_hash": generate_password_hash("Admin@123"), "role": "admin", "status": "active", "token_version": 0}}, upsert=True)
     for teacher in database.teachers.find({}):
-        database.users.update_one({"username": teacher["teacher_id"]}, {"$set": {"username": teacher["teacher_id"], "password_hash": generate_password_hash("Teacher@123"), "role": "teacher", "teacher_id": teacher["teacher_id"], "status": "active", "token_version": 0}}, upsert=True)
+        database.users.update_one({"username": teacher["teacher_id"]}, {"$set": {"username": teacher["teacher_id"], "password_hash": generate_password_hash(database.DEFAULT_PASSWORDS["teacher"]), "role": "teacher", "teacher_id": teacher["teacher_id"], "status": "active", "token_version": 0}}, upsert=True)
     for student in database.students.find({}):
-        database.users.update_one({"username": student["roll"]}, {"$set": {"username": student["roll"], "password_hash": generate_password_hash("Student@123"), "role": "student", "student_id": student["student_id"], "status": "active", "token_version": 0}}, upsert=True)
+        database.users.update_one({"username": student["roll"]}, {"$set": {"username": student["roll"], "password_hash": generate_password_hash(database.DEFAULT_PASSWORDS["student"]), "role": "student", "student_id": student["student_id"], "status": "active", "token_version": 0}}, upsert=True)
 
 
 if __name__ == "__main__":

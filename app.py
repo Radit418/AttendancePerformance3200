@@ -935,7 +935,28 @@ def remove_assignment(assignment_id):
 
 @app.get("/api/admin/users")
 @require_admin
-def admin_users(): return jsonify({"users": [public(row) for row in database.users.find({})]})
+def admin_users():
+    teacher_profiles = {row["teacher_id"]: row for row in database.teachers.find({}) if row.get("teacher_id")}
+    student_profiles = {}
+    for row in database.students.find({}):
+        for identifier in (row.get("student_id"), row.get("roll")):
+            if identifier:
+                student_profiles[identifier] = row
+
+    users = []
+    for row in database.users.find({}):
+        user = public(row)
+        user["id"] = str(row["_id"])
+        if row.get("role") == "teacher":
+            profile = teacher_profiles.get(row.get("teacher_id") or row.get("username"), {})
+            user["name"] = profile.get("name") or row.get("username")
+            user["account_identifier"] = row.get("teacher_id") or row.get("username")
+        elif row.get("role") == "student":
+            profile = student_profiles.get(row.get("student_id") or row.get("username"), {})
+            user["name"] = profile.get("name") or row.get("username")
+            user["account_identifier"] = profile.get("roll") or row.get("student_id") or row.get("username")
+        users.append(user)
+    return jsonify({"users": users})
 
 @app.put("/api/admin/users/<username>")
 @require_admin
@@ -952,6 +973,30 @@ def update_user(username):
         database.students.update_one({"student_id": username}, {"$set": {"status": status}})
         database.students.update_one({"roll": username}, {"$set": {"status": status}})
     return jsonify({"message": "User status updated successfully."})
+
+@app.post("/api/admin/users/<user_id>/reset-password")
+@require_admin
+def reset_user_password(user_id):
+    try:
+        database_id = ObjectId(user_id)
+    except InvalidId:
+        database_id = user_id
+
+    user = database.users.find_one({"_id": database_id})
+    if not user: return error("User not found", 404)
+    default_password = database.DEFAULT_PASSWORDS.get(user.get("role"))
+    if not default_password:
+        return error("Password reset is available only for teacher and student accounts.", 400)
+
+    result = database.users.update_one(
+        {"_id": user["_id"]},
+        {"$set": {
+            "password_hash": generate_password_hash(default_password),
+            "token_version": user.get("token_version", 0) + 1,
+        }},
+    )
+    if not result.matched_count: return error("User not found", 404)
+    return jsonify({"message": f"Password for {user.get('username', 'user')} was restored to the default password."})
 
 @app.route("/api/teacher/profile", methods=["GET", "PUT"])
 @require_teacher

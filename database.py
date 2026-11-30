@@ -2,6 +2,7 @@
 from copy import deepcopy
 from datetime import date, timedelta
 import os
+from uuid import uuid4
 
 from dotenv import load_dotenv
 from gridfs import GridFSBucket
@@ -25,6 +26,7 @@ OFFICIAL_COURSES = {
 
 SERIES_SEMESTERS = {21: 8, 22: 6, 23: 4, 24: 3, 25: 1}
 SERIES_ROLL_PREFIXES = {21: "2104", 22: "2204", 23: "2304", 24: "2401", 25: "2504"}
+DEFAULT_PASSWORDS = {"student": "Student@123", "teacher": "Teacher@123"}
 
 
 class UpdateResult:
@@ -70,7 +72,10 @@ class InMemoryCollection:
         rows = self.find(query)
         return rows[0] if rows else None
 
-    def insert_one(self, document): self.documents.append(deepcopy(document))
+    def insert_one(self, document):
+        row = deepcopy(document)
+        row.setdefault("_id", uuid4().hex)
+        self.documents.append(row)
     def insert_many(self, documents):
         for document in documents: self.insert_one(document)
 
@@ -85,8 +90,9 @@ class InMemoryCollection:
             row = deepcopy(query); row.update(deepcopy(update.get("$setOnInsert", {}))); row.update(deepcopy(update.get("$set", {})))
             for key in update.get("$unset", {}):
                 row.pop(key, None)
+            row.setdefault("_id", uuid4().hex)
             self.documents.append(row)
-            return UpdateResult(0, 0, True)
+            return UpdateResult(0, 0, row["_id"])
         return UpdateResult()
 
     def delete_one(self, query):
@@ -191,7 +197,7 @@ def ensure_student_academic_data():
     # All development student accounts use the documented initial password.
     # Reuse its securely derived value so local fallback startup does not spend
     # minutes deriving the same password hash 300 times.
-    student_password_hash = generate_password_hash("Student@123")
+    student_password_hash = generate_password_hash(DEFAULT_PASSWORDS["student"])
     for series_no, semester_no in SERIES_SEMESTERS.items():
         for number in range(1, 61):
             roll = f"{SERIES_ROLL_PREFIXES[series_no]}{number:03d}"
@@ -273,7 +279,7 @@ def seed_development_data():
         teachers.insert_one({"teacher_id": teacher_id, "username": teacher_id, "name": f"Dr. Teacher {number:02d}", "email": f"{teacher_id.lower()}@ete.edu", "contact_no": f"+880 1711-0000{number:02d}", "status": "active", "department": "ETE"})
     users.insert_one({"username": "admin", "password_hash": generate_password_hash("Admin@123"), "role": "admin", "status": "active", "token_version": 0})
     for teacher in teachers.find({}):
-        users.insert_one({"username": teacher["teacher_id"], "password_hash": generate_password_hash("Teacher@123"), "role": "teacher", "teacher_id": teacher["teacher_id"], "status": "active", "token_version": 0})
+        users.insert_one({"username": teacher["teacher_id"], "password_hash": generate_password_hash(DEFAULT_PASSWORDS["teacher"]), "role": "teacher", "teacher_id": teacher["teacher_id"], "status": "active", "token_version": 0})
     ensure_official_courses()
     ensure_student_academic_data()
     ensure_student_assignments()

@@ -2427,6 +2427,20 @@ function SemesterAdminDashboard({auth,logout}) {
     } catch(e) { setNotice(e.message); }
   };
 
+  const resetUserPassword = async user => {
+    const role = user.role.charAt(0).toUpperCase() + user.role.slice(1);
+    const name = user.name || user.username;
+    const identifier = user.account_identifier || user.username;
+    const confirmation = `Reset this user's password to the default?\n\nName: ${name}\nID/Roll: ${identifier}\nRole: ${role}`;
+    if (!window.confirm(confirmation)) return;
+    try {
+      const result = await call(`/api/admin/users/${encodeURIComponent(user.id)}/reset-password`, auth.token, { method: 'POST' });
+      setNotice(result.message);
+    } catch (error) {
+      setNotice(error.message);
+    }
+  };
+
   const semesterPicker=<select className="form-select" value={semester} onChange={e=>setSemester(e.target.value)}><option value="">Select Semester</option>{semesters.map(s=><option key={s.semester} value={s.semester}>Semester {s.semester}</option>)}</select>;
 
   const navSections = [
@@ -2766,12 +2780,17 @@ function SemesterAdminDashboard({auth,logout}) {
             rows={teacherUsers.map(u=>[
               <span className="badge text-bg-primary fs-6">{u.username}</span>,
               <Status value={u.status}/>,
-              <button
-                className={`btn btn-sm ${u.status==='inactive'?'btn-outline-success':'btn-outline-danger'}`}
-                onClick={()=>toggleUser(u.username,u.status)}
-              >
-                {u.status==='active'?'Deactivate':'Activate'}
-              </button>
+              <div className="d-flex flex-wrap gap-2">
+                <button
+                  className={`btn btn-sm ${u.status==='inactive'?'btn-outline-success':'btn-outline-danger'}`}
+                  onClick={()=>toggleUser(u.username,u.status)}
+                >
+                  {u.status==='active'?'Deactivate':'Activate'}
+                </button>
+                <button className="btn btn-sm btn-outline-primary" onClick={()=>resetUserPassword(u)}>
+                  Reset Password
+                </button>
+              </div>
             ])}
           />
         </div>
@@ -2797,12 +2816,17 @@ function SemesterAdminDashboard({auth,logout}) {
               <b>{u.username}</b>,
               <span className="text-capitalize">{u.role}</span>,
               <Status value={u.status}/>,
-              <button
-                className={`btn btn-sm ${u.status==='inactive'?'btn-outline-success':'btn-outline-danger'}`}
-                onClick={()=>toggleUser(u.username,u.status)}
-              >
-                {u.status==='active'?'Deactivate':'Activate'}
-              </button>
+              <div className="d-flex flex-wrap gap-2">
+                <button
+                  className={`btn btn-sm ${u.status==='inactive'?'btn-outline-success':'btn-outline-danger'}`}
+                  onClick={()=>toggleUser(u.username,u.status)}
+                >
+                  {u.status==='active'?'Deactivate':'Activate'}
+                </button>
+                <button className="btn btn-sm btn-outline-primary" onClick={()=>resetUserPassword(u)}>
+                  Reset Password
+                </button>
+              </div>
             ])}
           />
         </div>
